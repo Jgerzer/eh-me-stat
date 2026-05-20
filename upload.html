@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Update – PS Meran</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0f14;--s1:#13161e;--s2:#1c2030;--s3:#252a3a;--border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.14);--text:#e8eaf0;--t2:#8892a4;--t3:#4a5568;--acc:#f97316;--green:#10b981;--red:#ef4444;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;}
+.card{background:var(--s1);border:1px solid var(--border2);border-radius:16px;padding:2.5rem;width:100%;max-width:480px;}
+.logo{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;letter-spacing:-.03em;margin-bottom:.3rem;}
+.logo span{color:var(--acc);}
+.subtitle{font-size:.75rem;color:var(--t3);font-family:'DM Mono',monospace;margin-bottom:2rem;}
+.alert{padding:.8rem 1rem;border-radius:8px;font-size:.8rem;margin-bottom:1.25rem;font-family:'DM Mono',monospace;line-height:1.5;}
+.alert-error{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:var(--red);}
+.alert-success{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);color:var(--green);}
+.status{background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:.85rem 1rem;margin-bottom:1.75rem;}
+.status-row{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;}
+.status-label{font-size:.72rem;color:var(--t3);font-family:'DM Mono',monospace;flex-shrink:0;}
+.status-val{font-size:.72rem;color:var(--t2);font-family:'DM Mono',monospace;text-align:right;}
+.status-row + .status-row{margin-top:.4rem;}
+h2{font-family:'Syne',sans-serif;font-size:.95rem;font-weight:700;margin-bottom:1rem;color:var(--t2);text-transform:uppercase;letter-spacing:.08em;}
+.upload-zone{border:2px dashed var(--border2);border-radius:10px;padding:2rem;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;position:relative;margin-bottom:1rem;}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--acc);background:rgba(249,115,22,.04);}
+.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.upload-icon{font-size:2rem;margin-bottom:.5rem;}
+.upload-label{font-size:.82rem;color:var(--t2);font-family:'DM Mono',monospace;}
+.upload-hint{font-size:.65rem;color:var(--t3);margin-top:.35rem;line-height:1.5;}
+.file-selected{font-size:.75rem;color:var(--acc);font-family:'DM Mono',monospace;margin-top:.5rem;min-height:1.2em;}
+.btn{display:block;width:100%;padding:.78rem;border-radius:8px;border:none;font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;cursor:pointer;transition:opacity .15s;background:var(--acc);color:#000;}
+.btn:hover{opacity:.85;}
+.btn:disabled{opacity:.4;cursor:default;}
+.divider{height:1px;background:var(--border);margin:1.5rem 0;}
+.back-link{display:flex;align-items:center;justify-content:center;gap:.4rem;text-align:center;margin-top:1.25rem;font-size:.75rem;color:var(--t3);text-decoration:none;font-family:'DM Mono',monospace;}
+.back-link:hover{color:var(--acc);}
+.steps{display:flex;flex-direction:column;gap:.6rem;margin-bottom:1.5rem;}
+.step{display:flex;align-items:flex-start;gap:.75rem;font-size:.75rem;color:var(--t2);}
+.step-num{width:20px;height:20px;border-radius:50%;background:var(--s3);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;font-size:.65rem;color:var(--t3);flex-shrink:0;margin-top:.05rem;}
+.spinner{display:none;width:18px;height:18px;border:2px solid rgba(255,255,255,.2);border-top-color:var(--acc);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto;}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">Erste Hilfe <span>Meran</span></div>
+  <div class="subtitle">Statistik aktualisieren</div>
+
+  {% if error %}
+  <div class="alert alert-error">{{ error }}</div>
+  {% endif %}
+
+  {% if success %}
+  <div class="alert alert-success">{{ success }}</div>
+  {% endif %}
+
+  {% if last_updated %}
+  <div class="status">
+    <div class="status-row">
+      <span class="status-label">Letztes Update</span>
+      <span class="status-val">{{ last_updated }}</span>
+    </div>
+    {% if info %}
+    <div class="status-row">
+      <span class="status-label">Daten</span>
+      <span class="status-val" style="font-size:.62rem">{{ info }}</span>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><span>Öffne <b>Turno_digitale.xlsx</b> in der Microsoft 365 App</span></div>
+    <div class="step"><div class="step-num">2</div><span>Tippe auf <b>···</b> → <b>Kopie senden</b> → <b>Auf diesem Gerät speichern</b></span></div>
+    <div class="step"><div class="step-num">3</div><span>Wähle die gespeicherte Datei hier aus und lade sie hoch</span></div>
+  </div>
+
+  <form method="POST" enctype="multipart/form-data" id="uploadForm">
+    <div class="upload-zone" id="dropZone">
+      <input type="file" name="excel" accept=".xlsx,.xlsm" id="fileInput">
+      <div class="upload-icon">📊</div>
+      <div class="upload-label">Turno_digitale.xlsx auswählen</div>
+      <div class="upload-hint">oder hierher ziehen</div>
+      <div class="file-selected" id="fileName"></div>
+    </div>
+    <button type="submit" class="btn" id="submitBtn" disabled>
+      <span id="btnText">Hochladen &amp; Aktualisieren</span>
+      <div class="spinner" id="spinner"></div>
+    </button>
+  </form>
+
+  <a href="/" class="back-link">← Zur Statistik</a>
+</div>
+
+<script>
+var fileInput = document.getElementById('fileInput');
+var fileName  = document.getElementById('fileName');
+var submitBtn = document.getElementById('submitBtn');
+var dropZone  = document.getElementById('dropZone');
+var form      = document.getElementById('uploadForm');
+var spinner   = document.getElementById('spinner');
+var btnText   = document.getElementById('btnText');
+
+fileInput.addEventListener('change', function(){
+  if(fileInput.files.length){
+    fileName.textContent = '📎 ' + fileInput.files[0].name;
+    submitBtn.disabled = false;
+  }
+});
+
+dropZone.addEventListener('dragover', function(e){ e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', function(){ dropZone.classList.remove('drag'); });
+dropZone.addEventListener('drop', function(e){
+  e.preventDefault(); dropZone.classList.remove('drag');
+  if(e.dataTransfer.files.length){
+    fileInput.files = e.dataTransfer.files;
+    fileName.textContent = '📎 ' + e.dataTransfer.files[0].name;
+    submitBtn.disabled = false;
+  }
+});
+
+form.addEventListener('submit', function(){
+  btnText.style.display = 'none';
+  spinner.style.display = 'block';
+  submitBtn.disabled = true;
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Statistiche colori PS ME</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0f14;--s1:#13161e;--s2:#1c2030;--s3:#252a3a;--border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);--text:#e8eaf0;--t2:#8892a4;--t3:#4a5568;--acc:#f97316;--inf:#f97316;--oss:#6366f1;--med:#10b981;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+.hdr{padding:1.8rem 2.5rem 1.4rem;border-bottom:1px solid var(--border);background:linear-gradient(150deg,#131820,#0d0f14);position:relative;overflow:hidden;}
+.hdr::before{content:'EH';position:absolute;right:1rem;top:-1.5rem;font-family:'Syne',sans-serif;font-size:11rem;font-weight:800;color:rgba(255,255,255,0.02);pointer-events:none;}
+.hdr-title{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;letter-spacing:-.04em;line-height:1.1;}
+.hdr-title span{color:var(--acc);}
+.hdr-sub{font-size:.75rem;color:var(--t2);margin-top:.3rem;font-family:'DM Mono',monospace;}
+.hdr-updated{font-size:.65rem;color:var(--t3);font-family:'DM Mono',monospace;margin-top:.2rem;}
+.hdr-admin{position:absolute;top:1.5rem;right:2.5rem;font-family:'DM Mono',monospace;font-size:.65rem;color:var(--t3);text-decoration:none;padding:.3rem .7rem;border:1px solid var(--border);border-radius:5px;}
+.hdr-admin:hover{color:var(--t2);border-color:var(--border2);}
+.year-bar{display:flex;align-items:center;border-bottom:1px solid var(--border);background:var(--s1);padding:0 2.5rem;}
+.yr-btn{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;padding:.9rem 2rem;border:none;background:transparent;color:var(--t3);cursor:pointer;border-bottom:3px solid transparent;transition:all .2s;}
+.yr-btn:hover{color:var(--t2);}
+.yr-btn.act{color:var(--text);border-bottom-color:var(--acc);}
+.yr-divider{width:1px;height:20px;background:var(--border);margin:0 .5rem;}
+.topbar{padding:.65rem 2.5rem .5rem;border-bottom:1px solid var(--border);background:var(--s1);position:sticky;top:0;z-index:100;}
+.topbar-row1{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-bottom:.45rem;}
+.topbar-row2{display:flex;padding-bottom:.3rem;}
+.search{flex:1;min-width:180px;max-width:300px;background:var(--s2);border:1px solid var(--border2);color:var(--text);padding:.5rem .9rem .5rem 2rem;border-radius:7px;font-size:.8rem;font-family:'DM Sans',sans-serif;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%234a5568' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:.65rem center;transition:border-color .2s;}
+.search:focus{outline:none;border-color:var(--acc);}
+.search::placeholder{color:var(--t3);}
+.tabs{display:flex;gap:.25rem;}
+.tab{font-family:'DM Mono',monospace;font-size:.7rem;padding:.38rem .85rem;border-radius:6px;border:1px solid var(--border);color:var(--t3);cursor:pointer;background:transparent;transition:all .15s;}
+.tab:hover{color:var(--t2);border-color:var(--border2);}
+.tab.act{background:var(--s3);color:var(--text);border-color:var(--border2);}
+.tab.act[data-block="Infermieri"]{border-color:var(--inf);color:var(--inf);}
+.tab.act[data-block="OSS"]{border-color:var(--oss);color:var(--oss);}
+.tab.act[data-block="Medici"]{border-color:var(--med);color:var(--med);}
+#cmpBtn{border-color:rgba(251,191,36,.35);color:var(--t2);width:100%;}
+#cmpBtn:hover{border-color:rgba(251,191,36,.6);color:#fbbf24;}
+#cmpBtn.act{border-color:#fbbf24;color:#fbbf24;background:rgba(251,191,36,.08);}
+.emp-count{margin-left:auto;font-family:'DM Mono',monospace;font-size:.68rem;color:var(--t3);}
+.yr-panel{display:none;}.yr-panel.show{display:block;}
+.yr-meta{padding:.8rem 2.5rem;border-bottom:1px solid var(--border);background:var(--bg);display:flex;gap:.5rem;flex-wrap:wrap;}
+.pill{font-family:'DM Mono',monospace;font-size:.7rem;padding:.22rem .65rem;border-radius:999px;border:1px solid var(--border2);color:var(--t2);background:var(--s2);}
+.pill b{color:var(--text);}
+.main{padding:1.75rem 2.5rem 5rem;max-width:1700px;margin:0 auto;}
+.legend{display:flex;flex-wrap:wrap;gap:.35rem .9rem;margin-bottom:1.75rem;padding:.8rem 1.1rem;background:var(--s1);border:1px solid var(--border);border-radius:9px;}
+.leg-item{display:flex;align-items:center;gap:.32rem;font-size:.7rem;color:var(--t2);}
+.leg-dot{width:9px;height:9px;border-radius:2px;flex-shrink:0;}
+.sec-lbl{font-family:'DM Mono',monospace;font-size:.65rem;text-transform:uppercase;letter-spacing:.12em;color:var(--t3);margin:0 0 .9rem;display:flex;align-items:center;gap:.5rem;}
+.sec-lbl::after{content:'';flex:1;height:1px;background:var(--border);}
+.fac-grid{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:2.25rem;}
+.fac-card{background:var(--s2);border:1px solid var(--border);border-radius:9px;padding:.65rem .9rem;display:flex;align-items:center;gap:.65rem;min-width:175px;transition:transform .15s,border-color .15s;}
+.fac-card:hover{transform:translateY(-1px);border-color:#fbbf24;}
+.fac-rank{font-family:'DM Mono',monospace;font-size:1rem;font-weight:500;color:var(--t3);min-width:1.4rem;text-align:center;}
+.fac-rank.r1{color:#fbbf24}.fac-rank.r2{color:#94a3b8}.fac-rank.r3{color:#c2773a}
+.fac-info{flex:1;}.fac-sn{font-size:.82rem;font-weight:500;}
+.fac-fn{font-size:.67rem;color:var(--t3);font-family:'DM Mono',monospace;}
+.fac-cnt{font-family:'DM Mono',monospace;font-size:1.2rem;font-weight:500;color:#fbbf24;line-height:1;}
+.fac-stars{font-size:.58rem;color:#fbbf24;}
+.block-sec{margin-bottom:2.75rem;}
+.block-hdr{display:flex;align-items:center;gap:.7rem;margin-bottom:1.1rem;padding-bottom:.7rem;border-bottom:1px solid var(--border);}
+.block-icon{width:34px;height:34px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:1rem;background:var(--s2);border:1px solid var(--border2);}
+.block-title{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:700;}
+.block-cnt{font-family:'DM Mono',monospace;font-size:.68rem;color:var(--t3);margin-left:auto;}
+.emp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:.9rem;}
+.emp-card{background:var(--s1);border:1px solid var(--border);border-radius:11px;overflow:hidden;transition:border-color .2s,transform .2s;}
+.emp-card:hover{border-color:var(--border2);transform:translateY(-2px);}
+.emp-card.hidden{display:none;}
+.emp-card.cmp-sel{border-color:var(--acc)!important;box-shadow:0 0 0 2px rgba(249,115,22,.2);}
+.card-hdr{padding:.85rem .95rem .75rem;display:flex;align-items:center;gap:.65rem;border-bottom:1px solid var(--border);}
+.initials{width:32px;height:32px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;font-size:.75rem;font-weight:500;flex-shrink:0;}
+.block-Infermieri .initials{background:rgba(249,115,22,.15);color:var(--inf);}
+.block-OSS .initials{background:rgba(99,102,241,.15);color:var(--oss);}
+.block-Medici .initials{background:rgba(16,185,129,.15);color:var(--med);}
+.names{flex:1;min-width:0;}
+.sn{font-family:'Syne',sans-serif;font-size:.88rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fn{font-size:.67rem;color:var(--t3);font-family:'DM Mono',monospace;}
+.fac-badge{display:flex;align-items:center;gap:.25rem;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.22);border-radius:5px;padding:.2rem .48rem;font-size:.65rem;font-family:'DM Mono',monospace;color:#fbbf24;white-space:nowrap;flex-shrink:0;}
+.card-body{padding:.85rem .95rem;display:grid;grid-template-columns:1fr 105px;gap:.85rem;align-items:start;}
+.bars{display:flex;flex-direction:column;gap:.3rem;}
+.bar-row{display:flex;align-items:center;gap:.42rem;}
+.bar-lbl{font-family:'DM Mono',monospace;font-size:.62rem;color:var(--t2);width:110px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.bar-track{flex:1;height:13px;background:var(--s3);border-radius:3px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:3px;min-width:2px;}
+.bar-val{font-family:'DM Mono',monospace;font-size:.6rem;color:var(--t3);min-width:50px;text-align:right;}
+.pie-wrap{display:flex;flex-direction:column;align-items:center;gap:.45rem;}
+.pie-legend{display:flex;flex-direction:column;gap:.15rem;width:100%;}
+.pie-leg-row{display:flex;align-items:center;gap:.28rem;font-size:.58rem;color:var(--t3);}
+.pie-dot{width:5px;height:5px;border-radius:1px;flex-shrink:0;}
+.card-foot{padding:.5rem .95rem .6rem;border-top:1px solid var(--border);display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;}
+.foot-chip{display:inline-flex;align-items:center;gap:.22rem;background:var(--s2);border-radius:3px;padding:.08rem .35rem;font-family:'DM Mono',monospace;font-size:.58rem;color:var(--t3);}
+.foot-dot{width:5px;height:5px;border-radius:50%;}
+.foot-total{margin-left:auto;font-family:'DM Mono',monospace;font-size:.6rem;color:var(--t3);}
+body.cmp-mode .emp-card{cursor:pointer;}
+body.cmp-mode .emp-card:hover{border-color:var(--acc)!important;}
+#cmpBar{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--s1);border-top:1px solid var(--border2);padding:.7rem 2rem;z-index:200;align-items:center;gap:.9rem;flex-wrap:wrap;backdrop-filter:blur(10px);}
+#cmpBar.show{display:flex;}
+.cmp-bar-lbl{font-family:'DM Mono',monospace;font-size:.7rem;color:var(--t2);white-space:nowrap;}
+.cmp-slots{display:flex;gap:.45rem;flex-wrap:wrap;flex:1;}
+.cmp-slot{background:var(--s2);border:1px dashed var(--border2);border-radius:7px;padding:.32rem .7rem;font-size:.72rem;color:var(--t3);font-family:'DM Mono',monospace;min-width:115px;display:flex;align-items:center;gap:.35rem;}
+.cmp-slot.filled{border-style:solid;border-color:var(--acc);color:var(--text);}
+.cmp-slot .rx{cursor:pointer;color:var(--t3);margin-left:auto;font-size:.95rem;line-height:1;}
+.cmp-slot .rx:hover{color:#ef4444;}
+.cmp-run{font-family:'DM Mono',monospace;font-size:.72rem;background:var(--acc);color:#000;border:none;border-radius:7px;padding:.48rem 1.1rem;cursor:pointer;font-weight:500;white-space:nowrap;}
+.cmp-run:disabled{opacity:.35;cursor:default;}
+.cmp-run:not(:disabled):hover{opacity:.85;}
+.cmp-clr{font-family:'DM Mono',monospace;font-size:.7rem;background:transparent;color:var(--t3);border:1px solid var(--border);border-radius:7px;padding:.43rem .85rem;cursor:pointer;}
+.cmp-clr:hover{color:var(--text);border-color:var(--border2);}
+#cmpOverlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:300;overflow-y:auto;padding:2rem 1rem 8rem;}
+#cmpOverlay.show{display:block;}
+.cmp-modal{max-width:1200px;margin:0 auto;background:var(--s1);border:1px solid var(--border2);border-radius:14px;overflow:hidden;}
+.cmp-mhdr{padding:1.1rem 1.4rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:1rem;}
+.cmp-mtitle{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;flex:1;}
+.cmp-mclose{background:var(--s3);border:none;color:var(--t2);width:28px;height:28px;border-radius:5px;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;}
+.cmp-mclose:hover{color:var(--text);}
+.cmp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));}
+.cmp-col{padding:1.3rem;border-right:1px solid var(--border);}
+.cmp-col:last-child{border-right:none;}
+.cmp-sn{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:800;}
+.cmp-fn{font-size:.68rem;color:var(--t3);font-family:'DM Mono',monospace;}
+.cmp-btag{display:inline-block;font-family:'DM Mono',monospace;font-size:.62rem;padding:.12rem .45rem;border-radius:4px;margin-top:.28rem;border:1px solid var(--border2);color:var(--t3);}
+.cmp-fb{display:inline-flex;align-items:center;gap:.22rem;font-family:'DM Mono',monospace;font-size:.67rem;color:#fbbf24;margin-top:.3rem;}
+.cmp-sec{font-family:'DM Mono',monospace;font-size:.62rem;text-transform:uppercase;letter-spacing:.1em;color:var(--t3);margin:1rem 0 .55rem;}
+.cmp-pie-wrap{display:flex;flex-direction:column;align-items:center;gap:.5rem;margin-bottom:.5rem;}
+.cmp-bars{display:flex;flex-direction:column;gap:.35rem;}
+.cmp-bar-row{display:flex;align-items:center;gap:.45rem;}
+.cmp-bar-row.win .cmp-blbl{color:var(--text);}
+.cmp-bar-row.win .cmp-bval{color:#fbbf24;}
+.cmp-blbl{font-family:'DM Mono',monospace;font-size:.61rem;width:105px;flex-shrink:0;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cmp-btrack{flex:1;height:15px;background:var(--s3);border-radius:3px;overflow:hidden;}
+.cmp-bfill{height:100%;border-radius:3px;min-width:2px;}
+.cmp-bval{font-family:'DM Mono',monospace;font-size:.6rem;color:var(--t3);min-width:68px;text-align:right;}
+.cmp-ov{padding:1rem 1.4rem 1.4rem;border-top:1px solid var(--border);background:var(--s2);}
+.cmp-ov-title{font-family:'Syne',sans-serif;font-size:.8rem;font-weight:700;margin-bottom:.7rem;color:var(--t2);}
+.cmp-tbl{width:100%;border-collapse:collapse;font-size:.72rem;font-family:'DM Mono',monospace;}
+.cmp-tbl th{text-align:left;color:var(--t3);font-weight:400;padding:.28rem .55rem;border-bottom:1px solid var(--border);font-size:.62rem;text-transform:uppercase;letter-spacing:.06em;}
+.cmp-tbl td{padding:.32rem .55rem;border-bottom:1px solid var(--border);color:var(--t2);}
+.cmp-tbl td.win{color:#fbbf24;font-weight:500;}
+.cmp-tbl tr:last-child td{border-bottom:none;}
+#loading{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:999;gap:.75rem;flex-direction:column;}
+.spin{width:30px;height:30px;border:2px solid var(--s3);border-top-color:var(--acc);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.no-data{text-align:center;padding:5rem 2rem;color:var(--t3);font-family:'DM Mono',monospace;font-size:.85rem;line-height:1.8;}
+.no-data a{color:var(--acc);text-decoration:none;}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:var(--s3);border-radius:3px}
+@media(max-width:650px){.hdr,.topbar,.main,.yr-meta{padding-left:1rem;padding-right:1rem}.emp-grid{grid-template-columns:1fr}.card-body{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="loading"><div class="spin"></div><div style="font-family:'DM Mono',monospace;font-size:.72rem;color:var(--t3)">caricamento…</div></div>
+
+<div class="hdr">
+  <div class="hdr-title">Erste Hilfe <span>Meran</span></div>
+  <div class="hdr-sub">Statistiche colori PS ME — Ambulatoriumsstatistik</div>
+  <div class="hdr-updated" id="lastUpdated">Wird geladen…</div>
+  <a href="/upload" class="hdr-admin">↑ Update</a>
+</div>
+
+<div class="year-bar">
+  <button class="yr-btn act" data-yr="2025">2025</button>
+  <div class="yr-divider"></div>
+  <button class="yr-btn" data-yr="2026">2026</button>
+</div>
+
+<div class="topbar">
+  <div class="topbar-row1">
+    <input class="search" id="searchBox" type="text" placeholder="Suchen…">
+    <div class="tabs">
+      <button class="tab act" data-block="all">Alle</button>
+      <button class="tab" data-block="Infermieri">Infermieri</button>
+      <button class="tab" data-block="OSS">OSS</button>
+      <button class="tab" data-block="Medici">Medici</button>
+      <button class="tab" data-block="fac">⭐ Facilitatori</button>
+    </div>
+    <div class="emp-count" id="empCount"></div>
+  </div>
+  <div class="topbar-row2">
+    <button class="tab" id="cmpBtn">⚖ Vergleich — Mitarbeiter auswählen und vergleichen</button>
+  </div>
+</div>
+
+<div class="yr-panel show" id="panel2025">
+  <div class="yr-meta" id="meta2025"></div>
+  <div class="main">
+    <div class="legend" id="legend25"></div>
+    <div id="blocks25"></div>
+  </div>
+</div>
+
+<div class="yr-panel" id="panel2026">
+  <div class="yr-meta" id="meta2026"></div>
+  <div class="main">
+    <div class="legend" id="legend26"></div>
+    <div class="sec-lbl">⭐ Facilitatori – Rangliste 2026</div>
+    <div class="fac-grid" id="facGrid26"></div>
+    <div id="blocks26"></div>
+  </div>
+</div>
+
+<div id="cmpBar">
+  <div class="cmp-bar-lbl">⚖ Vergleich:</div>
+  <div class="cmp-slots" id="cmpSlots"></div>
+  <button class="cmp-run" id="cmpRunBtn" disabled>Vergleichen</button>
+  <button class="cmp-clr" id="cmpClrBtn">Zurücksetzen</button>
+</div>
+<div id="cmpOverlay">
+  <div class="cmp-modal">
+    <div class="cmp-mhdr">
+      <div class="cmp-mtitle">⚖ Direktvergleich</div>
+      <button class="cmp-mclose" id="cmpClose">✕</button>
+    </div>
+    <div class="cmp-grid" id="cmpGrid"></div>
+    <div id="cmpOv"></div>
+  </div>
+</div>
+
+<script>
+var COLORS={};var ALL_CATS=[];
+var DATA={'2025':{stats:[],inf:[],oss:[],med:[],fac:[]},'2026':{stats:[],inf:[],oss:[],med:[],fac:[]}};
+
+function col(cat){return COLORS[cat]||'#64748b';}
+
+function buildMeta(yr,stats,cutoff){
+  var el=document.getElementById('meta'+yr);
+  el.innerHTML='';
+  var inf=stats.filter(function(s){return s.block==='Infermieri';}).length;
+  var oss=stats.filter(function(s){return s.block==='OSS';}).length;
+  var med=stats.filter(function(s){return s.block==='Medici';}).length;
+  var pills=[
+    ['Anno',yr],['Infermieri',inf],['OSS',oss],['Medici',med],
+    yr==='2025'?['Zeitraum','Gennaio → Dicembre']:['Bis',cutoff||'heute']
+  ];
+  pills.forEach(function(p){
+    var d=document.createElement('div');d.className='pill';
+    d.innerHTML=p[0]+' <b>'+p[1]+'</b>';el.appendChild(d);
+  });
+}
+
+function buildLegend(elId){
+  var el=document.getElementById(elId);
+  ALL_CATS.forEach(function(cat){
+    var d=document.createElement('div');d.className='leg-item';
+    var dot=document.createElement('div');dot.className='leg-dot';dot.style.background=col(cat);
+    d.appendChild(dot);d.appendChild(document.createTextNode(cat));el.appendChild(d);
+  });
+}
+
+function buildFac(fac,elId){
+  var grid=document.getElementById(elId);
+  var rc=['r1','r2','r3'];
+  fac.forEach(function(item,i){
+    var parts=item[0].split(' ');var fn=parts[0],sn=parts.slice(1).join(' ');
+    var d=document.createElement('div');d.className='fac-card';
+    d.innerHTML='<div class="fac-rank '+(rc[i]||'')+'">'+(i+1)+'</div><div class="fac-info"><div class="fac-fn">'+fn+'</div><div class="fac-sn">'+sn+'</div></div><div><div class="fac-cnt">'+item[1]+'</div><div class="fac-stars">'+'★'.repeat(Math.min(item[1],5))+'</div></div>';
+    grid.appendChild(d);
+  });
+}
+
+var pieReg={};
+function buildCard(emp,yr){
+  var sorted=Object.entries(emp.ambul).sort(function(a,b){return b[1]-a[1];}).filter(function(e){return e[1]>0.05;});
+  var total=emp.total||sorted.reduce(function(s,e){return s+e[1];},0);
+  var maxV=sorted.length?sorted[0][1]:1;
+  var inits=((emp.firstname||'?')[0]+(emp.surname||'?')[0]).toUpperCase();
+  var card=document.createElement('div');
+  card.className='emp-card block-'+emp.block;
+  card.dataset.fn=emp.firstname.toLowerCase();card.dataset.sn=emp.surname.toLowerCase();
+  card.dataset.block=emp.block;card.dataset.fac=emp.facilitatore>0?'1':'0';card.dataset.yr=yr;
+  var hdr=document.createElement('div');hdr.className='card-hdr';
+  var ini=document.createElement('div');ini.className='initials';ini.textContent=inits;
+  var nms=document.createElement('div');nms.className='names';
+  nms.innerHTML='<div class="sn">'+emp.surname+'</div><div class="fn">'+emp.firstname+'</div>';
+  hdr.appendChild(ini);hdr.appendChild(nms);
+  if(emp.facilitatore>0){var fb=document.createElement('div');fb.className='fac-badge';fb.textContent='⭐ ×'+emp.facilitatore;hdr.appendChild(fb);}
+  card.appendChild(hdr);
+  var body=document.createElement('div');body.className='card-body';
+  var barsEl=document.createElement('div');barsEl.className='bars';
+  sorted.forEach(function(entry){
+    var cat=entry[0],cnt=entry[1];
+    var pct=total>0?Math.round(cnt/total*100):0;var barW=(cnt/maxV*100).toFixed(1);var c=col(cat);
+    var row=document.createElement('div');row.className='bar-row';
+    var lbl=document.createElement('div');lbl.className='bar-lbl';lbl.title=cat;lbl.textContent=cat;
+    var trk=document.createElement('div');trk.className='bar-track';
+    var fill=document.createElement('div');fill.className='bar-fill';fill.style.cssText='width:'+barW+'%;background:'+c+'40;border-left:3px solid '+c;
+    trk.appendChild(fill);
+    var val=document.createElement('div');val.className='bar-val';val.innerHTML=cnt.toFixed(1)+' <span style="color:var(--t3)">'+pct+'%</span>';
+    row.appendChild(lbl);row.appendChild(trk);row.appendChild(val);barsEl.appendChild(row);
+  });
+  if(!sorted.length){var nd=document.createElement('span');nd.style.cssText='font-size:.7rem;color:var(--t3)';nd.textContent='Keine Daten';barsEl.appendChild(nd);}
+  var pieId=('p_'+yr+'_'+emp.firstname+'_'+emp.surname).replace(/[^a-z0-9]/gi,'_');
+  var pieWrap=document.createElement('div');pieWrap.className='pie-wrap';
+  var cv=document.createElement('canvas');cv.id=pieId;cv.width=100;cv.height=100;cv.style.cssText='width:100px;height:100px;';
+  var legEl=document.createElement('div');legEl.className='pie-legend';
+  sorted.forEach(function(entry){
+    var lr=document.createElement('div');lr.className='pie-leg-row';
+    var dot=document.createElement('div');dot.className='pie-dot';dot.style.background=col(entry[0]);
+    lr.appendChild(dot);lr.appendChild(document.createTextNode(entry[0]));legEl.appendChild(lr);
+  });
+  pieWrap.appendChild(cv);pieWrap.appendChild(legEl);body.appendChild(barsEl);body.appendChild(pieWrap);card.appendChild(body);
+  var foot=document.createElement('div');foot.className='card-foot';
+  sorted.slice(0,3).forEach(function(entry){
+    var chip=document.createElement('div');chip.className='foot-chip';
+    var dot=document.createElement('div');dot.className='foot-dot';dot.style.background=col(entry[0]);
+    chip.appendChild(dot);chip.appendChild(document.createTextNode(entry[0]+' '+entry[1].toFixed(1)));foot.appendChild(chip);
+  });
+  var tot=document.createElement('div');tot.className='foot-total';tot.textContent='tot. '+total.toFixed(1);foot.appendChild(tot);
+  card.appendChild(foot);
+  card._pieId=pieId;card._pieData=sorted.map(function(e){return e[1];});
+  card._pieLabels=sorted.map(function(e){return e[0];});card._pieColors=sorted.map(function(e){return col(e[0]);});
+  card._emp=emp;return card;
+}
+
+function initPie(card){
+  if(pieReg[card._pieId]||!card._pieData.length)return;
+  var ctx=document.getElementById(card._pieId);if(!ctx)return;
+  pieReg[card._pieId]=new Chart(ctx,{type:'doughnut',data:{labels:card._pieLabels,datasets:[{data:card._pieData,backgroundColor:card._pieColors.map(function(c){return c+'99';}),borderColor:card._pieColors,borderWidth:1.5,hoverOffset:3}]},options:{responsive:false,animation:{duration:500},plugins:{legend:{display:false},tooltip:{callbacks:{label:function(ctx){var tot=card._pieData.reduce(function(a,b){return a+b;},0);return ' '+ctx.label+': '+ctx.raw.toFixed(1)+' ('+Math.round(ctx.raw/tot*100)+'%)';}},backgroundColor:'#1c2030',bodyColor:'#8892a4',borderColor:'rgba(255,255,255,0.07)',borderWidth:1}},cutout:'58%'}});
+}
+
+var allCards={'2025':[],'2026':[]};
+function buildBlocks(yr,containerId){
+  var container=document.getElementById(containerId);
+  var d=DATA[yr];
+  [{key:'Infermieri',icon:'🩺',data:d.inf},{key:'OSS',icon:'🤝',data:d.oss},{key:'Medici',icon:'⚕️',data:d.med}].forEach(function(b){
+    var sec=document.createElement('div');sec.className='block-sec';sec.dataset.block=b.key;sec.dataset.yr=yr;
+    var bh=document.createElement('div');bh.className='block-hdr';
+    bh.innerHTML='<div class="block-icon">'+b.icon+'</div><div class="block-title">'+b.key+'</div><div class="block-cnt">'+b.data.length+' Operatoren</div>';
+    sec.appendChild(bh);
+    var grid=document.createElement('div');grid.className='emp-grid';
+    b.data.forEach(function(emp){var card=buildCard(emp,yr);card.addEventListener('click',function(e){handleCmpClick(e,card);});grid.appendChild(card);allCards[yr].push(card);});
+    sec.appendChild(grid);container.appendChild(sec);
+  });
+  var obs=new IntersectionObserver(function(entries){entries.forEach(function(e){if(e.isIntersecting){initPie(e.target);obs.unobserve(e.target);}});},{threshold:0.1});
+  allCards[yr].forEach(function(c){obs.observe(c);});
+}
+
+var activeYr='2025';
+function switchYear(yr){
+  activeYr=yr;
+  document.querySelectorAll('.yr-btn').forEach(function(b){b.classList.toggle('act',b.dataset.yr===yr);});
+  document.getElementById('panel2025').classList.toggle('show',yr==='2025');
+  document.getElementById('panel2026').classList.toggle('show',yr==='2026');
+  activeBlock='all';
+  document.querySelectorAll('.tab[data-block]').forEach(function(t){t.classList.toggle('act',t.dataset.block==='all');});
+  document.getElementById('searchBox').value='';
+  updateCount();
+  if(cmpMode){cmpMode=false;document.body.classList.remove('cmp-mode');document.getElementById('cmpBar').classList.remove('show');document.getElementById('cmpBtn').classList.remove('act');document.getElementById('cmpBtn').textContent='⚖ Vergleich — Mitarbeiter auswählen und vergleichen';clearCmp();}
+}
+document.querySelectorAll('.yr-btn').forEach(function(btn){btn.addEventListener('click',function(){switchYear(btn.dataset.yr);});});
+
+var activeBlock='all';
+function currentCards(){return allCards[activeYr];}
+function applyFilter(){
+  var q=document.getElementById('searchBox').value.toLowerCase().trim();var vis=0;
+  currentCards().forEach(function(card){
+    var matchQ=!q||card.dataset.fn.includes(q)||card.dataset.sn.includes(q);
+    var matchB=activeBlock==='all'||card.dataset.block===activeBlock||(activeBlock==='fac'&&card.dataset.fac==='1');
+    var show=matchQ&&matchB;card.classList.toggle('hidden',!show);if(show)vis++;
+  });
+  document.querySelectorAll('.block-sec[data-yr="'+activeYr+'"]').forEach(function(sec){
+    var bm=activeBlock==='all'||activeBlock==='fac'||sec.dataset.block===activeBlock;
+    if(!bm){sec.style.display='none';return;}
+    var hv=Array.from(sec.querySelectorAll('.emp-card')).some(function(c){return !c.classList.contains('hidden');});
+    sec.style.display=hv?'':'none';
+  });
+  document.getElementById('empCount').textContent=vis+' sichtbar';
+}
+function updateCount(){document.getElementById('empCount').textContent=currentCards().length+' Operatoren';}
+document.getElementById('searchBox').addEventListener('input',applyFilter);
+document.querySelectorAll('.tab[data-block]').forEach(function(tab){tab.addEventListener('click',function(){document.querySelectorAll('.tab[data-block]').forEach(function(t){t.classList.remove('act');});tab.classList.add('act');activeBlock=tab.dataset.block;applyFilter();});});
+
+var cmpMode=false,cmpSel=[],cmpPies={};
+document.getElementById('cmpBtn').addEventListener('click',function(){cmpMode=!cmpMode;document.body.classList.toggle('cmp-mode',cmpMode);document.getElementById('cmpBar').classList.toggle('show',cmpMode);var btn=document.getElementById('cmpBtn');btn.classList.toggle('act',cmpMode);btn.textContent=cmpMode?'✕ Abbrechen':'⚖ Vergleich — Mitarbeiter auswählen und vergleichen';if(!cmpMode)clearCmp();renderSlots();});
+document.getElementById('cmpClrBtn').addEventListener('click',clearCmp);
+document.getElementById('cmpRunBtn').addEventListener('click',openCmpModal);
+document.getElementById('cmpClose').addEventListener('click',closeCmpModal);
+document.getElementById('cmpOverlay').addEventListener('click',function(e){if(e.target===this)closeCmpModal();});
+function clearCmp(){cmpSel=[];currentCards().forEach(function(c){c.classList.remove('cmp-sel');});renderSlots();}
+function renderSlots(){var el=document.getElementById('cmpSlots');el.innerHTML='';for(var i=0;i<4;i++){var slot=document.createElement('div');slot.className='cmp-slot'+(cmpSel[i]?' filled':'');if(cmpSel[i]){var nm=document.createElement('span');nm.textContent=cmpSel[i].firstname+' '+cmpSel[i].surname;var rx=document.createElement('span');rx.className='rx';rx.textContent='×';(function(ii){rx.addEventListener('click',function(e){e.stopPropagation();removeCmp(ii);});})(i);slot.appendChild(nm);slot.appendChild(rx);}else{slot.textContent=i<2?'Person '+(i+1)+' wählen…':'+ Optional';}el.appendChild(slot);}document.getElementById('cmpRunBtn').disabled=cmpSel.length<2;}
+function removeCmp(idx){var emp=cmpSel[idx];cmpSel.splice(idx,1);currentCards().forEach(function(c){if(c.dataset.sn===emp.surname.toLowerCase()&&c.dataset.fn===emp.firstname.toLowerCase())c.classList.remove('cmp-sel');});renderSlots();}
+function handleCmpClick(e,card){if(!cmpMode)return;var emp=card._emp;var idx=cmpSel.findIndex(function(s){return s.surname===emp.surname&&s.firstname===emp.firstname;});if(idx>=0){removeCmp(idx);return;}if(cmpSel.length>=4){alert('Maximal 4 Personen.');return;}cmpSel.push(emp);card.classList.add('cmp-sel');renderSlots();}
+function openCmpModal(){if(cmpSel.length<2)return;document.getElementById('cmpOverlay').classList.add('show');buildCmpModal();}
+function closeCmpModal(){document.getElementById('cmpOverlay').classList.remove('show');Object.values(cmpPies).forEach(function(ch){ch.destroy();});cmpPies={};document.getElementById('cmpGrid').innerHTML='';document.getElementById('cmpOv').innerHTML='';}
+function buildCmpModal(){
+  var grid=document.getElementById('cmpGrid'),ovEl=document.getElementById('cmpOv');
+  grid.innerHTML='';ovEl.innerHTML='';Object.values(cmpPies).forEach(function(ch){ch.destroy();});cmpPies={};
+  var catSet={};cmpSel.forEach(function(emp){Object.keys(emp.ambul).forEach(function(c){catSet[c]=true;});});
+  var cats=Object.keys(catSet).sort(function(a,b){var ai=ALL_CATS.indexOf(a),bi=ALL_CATS.indexOf(b);if(ai===-1&&bi===-1)return a.localeCompare(b);if(ai===-1)return 1;if(bi===-1)return -1;return ai-bi;});
+  var catMax={};cats.forEach(function(cat){catMax[cat]=Math.max.apply(null,cmpSel.map(function(e){return e.ambul[cat]||0;}));});
+  cmpSel.forEach(function(emp,ci){
+    var col_el=document.createElement('div');col_el.className='cmp-col';
+    var sorted=Object.entries(emp.ambul).sort(function(a,b){return b[1]-a[1];}).filter(function(e){return e[1]>0.05;});
+    var total=emp.total||0;var pieId=('cp_'+ci+'_'+emp.surname).replace(/[^a-z0-9]/gi,'_');
+    var nb=document.createElement('div');nb.innerHTML='<div class="cmp-fn">'+emp.firstname+'</div><div class="cmp-sn">'+emp.surname+'</div><div class="cmp-btag">'+emp.block+'</div>'+(emp.facilitatore>0?'<div class="cmp-fb">⭐ ×'+emp.facilitatore+'</div>':'');col_el.appendChild(nb);
+    var pw=document.createElement('div');pw.className='cmp-pie-wrap';var cv=document.createElement('canvas');cv.id=pieId;cv.width=130;cv.height=130;cv.style.cssText='width:130px;height:130px;';pw.appendChild(cv);col_el.appendChild(pw);
+    var st=document.createElement('div');st.className='cmp-sec';st.textContent='Ambulatorien — '+total.toFixed(1)+' Tage';col_el.appendChild(st);
+    var barsEl=document.createElement('div');barsEl.className='cmp-bars';
+    cats.forEach(function(cat){var val=emp.ambul[cat]||0,pct=total>0?Math.round(val/total*100):0;var barW=catMax[cat]>0?(val/catMax[cat]*100).toFixed(1):0;var c=col(cat),isWin=val>0&&val===catMax[cat]&&cmpSel.length>1;var row=document.createElement('div');row.className='cmp-bar-row'+(isWin?' win':'');var lbl=document.createElement('div');lbl.className='cmp-blbl';lbl.title=cat;lbl.textContent=cat;var trk=document.createElement('div');trk.className='cmp-btrack';var fill=document.createElement('div');fill.className='cmp-bfill';fill.style.cssText='width:'+barW+'%;background:'+c+'88;border-left:3px solid '+c;trk.appendChild(fill);var valEl=document.createElement('div');valEl.className='cmp-bval';valEl.innerHTML=(val>0?val.toFixed(1):'—')+(val>0?' <span style="color:var(--t3)">'+pct+'%</span>':'');row.appendChild(lbl);row.appendChild(trk);row.appendChild(valEl);barsEl.appendChild(row);});
+    col_el.appendChild(barsEl);grid.appendChild(col_el);
+    var pC=sorted.map(function(e){return col(e[0]);}),pD=sorted.map(function(e){return e[1];}),pL=sorted.map(function(e){return e[0];});
+    setTimeout(function(){var ctx=document.getElementById(pieId);if(!ctx||!pD.length)return;cmpPies[pieId]=new Chart(ctx,{type:'doughnut',data:{labels:pL,datasets:[{data:pD,backgroundColor:pC.map(function(c){return c+'99';}),borderColor:pC,borderWidth:1.5,hoverOffset:4}]},options:{responsive:false,animation:{duration:350},plugins:{legend:{display:false},tooltip:{callbacks:{label:function(ctx){var t=pD.reduce(function(a,b){return a+b;},0);return ' '+ctx.label+': '+ctx.raw.toFixed(1)+' ('+Math.round(ctx.raw/t*100)+'%)';}},backgroundColor:'#1c2030',bodyColor:'#8892a4',borderColor:'rgba(255,255,255,0.07)',borderWidth:1}},cutout:'55%'}});},80);
+  });
+  var ov=document.createElement('div');ov.className='cmp-ov';var ovT=document.createElement('div');ovT.className='cmp-ov-title';ovT.textContent='Übersichtstabelle';ov.appendChild(ovT);
+  var tbl=document.createElement('table');tbl.className='cmp-tbl';var thead=document.createElement('thead'),hrow=document.createElement('tr');var th0=document.createElement('th');th0.textContent='Ambulatorium';hrow.appendChild(th0);cmpSel.forEach(function(emp){var th=document.createElement('th');th.textContent=emp.surname;hrow.appendChild(th);});thead.appendChild(hrow);tbl.appendChild(thead);
+  var tbody=document.createElement('tbody');
+  cats.forEach(function(cat){var vals=cmpSel.map(function(emp){return emp.ambul[cat]||0;}),maxV=Math.max.apply(null,vals);var tr=document.createElement('tr');var td0=document.createElement('td');td0.style.color='var(--t2)';td0.textContent=cat;tr.appendChild(td0);vals.forEach(function(v,vi){var td=document.createElement('td');if(v===maxV&&maxV>0&&cmpSel.length>1)td.className='win';var tot=cmpSel[vi].total||0,pct=tot>0?Math.round(v/tot*100):0;td.innerHTML=v>0?v.toFixed(1)+'<span style="font-size:.58rem;color:var(--t3);margin-left:.3rem">'+pct+'%</span>':'—';tr.appendChild(td);});tbody.appendChild(tr);});
+  var trT=document.createElement('tr');trT.style.borderTop='1px solid var(--border2)';var tdTL=document.createElement('td');tdTL.style.color='var(--text)';tdTL.textContent='Total';trT.appendChild(tdTL);cmpSel.forEach(function(emp){var td=document.createElement('td');td.style.color='var(--text)';td.textContent=emp.total.toFixed(1);trT.appendChild(td);});tbody.appendChild(trT);
+  var trF=document.createElement('tr'),tdFL=document.createElement('td');tdFL.style.color='var(--t2)';tdFL.textContent='Facilitatore';trF.appendChild(tdFL);var mxF=Math.max.apply(null,cmpSel.map(function(e){return e.facilitatore;}));cmpSel.forEach(function(emp){var td=document.createElement('td');if(emp.facilitatore===mxF&&mxF>0)td.className='win';td.textContent=emp.facilitatore>0?'⭐ ×'+emp.facilitatore:'—';trF.appendChild(td);});tbody.appendChild(trF);
+  tbl.appendChild(tbody);ov.appendChild(tbl);ovEl.appendChild(ov);
+}
+
+// ── Daten laden und App initialisieren ──
+function sortByBlock(stats){
+  return{
+    inf:stats.filter(function(s){return s.block==='Infermieri';}).sort(function(a,b){return a.surname.localeCompare(b.surname);}),
+    oss:stats.filter(function(s){return s.block==='OSS';}).sort(function(a,b){return a.surname.localeCompare(b.surname);}),
+    med:stats.filter(function(s){return s.block==='Medici';}).sort(function(a,b){return a.surname.localeCompare(b.surname);}),
+  };
+}
+function facRanking(stats){
+  return stats.filter(function(s){return s.facilitatore>0;})
+    .map(function(s){return[s.firstname+' '+s.surname,s.facilitatore,s.block];})
+    .sort(function(a,b){return b[1]-a[1];});
+}
+
+fetch('/data')
+  .then(function(r){return r.json();})
+  .then(function(d){
+    COLORS=d.cat_colors; ALL_CATS=d.all_cats;
+
+    if(d.last_updated){
+      document.getElementById('lastUpdated').textContent='Zuletzt aktualisiert: '+d.last_updated;
+    } else {
+      document.getElementById('lastUpdated').textContent='Noch keine Daten hochgeladen';
+    }
+
+    var b25=sortByBlock(d.stats_2025);
+    var b26=sortByBlock(d.stats_2026);
+    DATA['2025']={stats:d.stats_2025,inf:b25.inf,oss:b25.oss,med:b25.med,fac:[]};
+    DATA['2026']={stats:d.stats_2026,inf:b26.inf,oss:b26.oss,med:b26.med,fac:facRanking(d.stats_2026)};
+
+    buildMeta('2025',d.stats_2025,null);
+    buildMeta('2026',d.stats_2026,d.cutoff_2026);
+    buildLegend('legend25');buildLegend('legend26');
+    buildFac(DATA['2026'].fac,'facGrid26');
+    buildBlocks('2025','blocks25');buildBlocks('2026','blocks26');
+    updateCount();
+    document.getElementById('loading').style.display='none';
+  })
+  .catch(function(err){
+    document.getElementById('loading').innerHTML='<div style="font-family:DM Mono,monospace;font-size:.8rem;color:#ef4444">Fehler beim Laden der Daten.<br><a href="/admin" style="color:#f97316">→ Excel hochladen</a></div>';
+  });
+</script>
+</body>
+</html>
